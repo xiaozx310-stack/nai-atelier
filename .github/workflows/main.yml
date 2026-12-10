@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
@@ -15,6 +15,7 @@ jobs:
           fetch-depth: 100
 
       - name: Ensure Android shared declarations exist
+        shell: bash
         run: |
           if ! git grep -Eq "(function|const)[[:space:]]+selectPreciseReferenceBucket\b" -- worker/; then
             BAD_COMMIT=$(git log -n 1 --format=%H -G "(function|const)[[:space:]]+selectPreciseReferenceBucket\b" -- worker/)
@@ -39,9 +40,11 @@ jobs:
           java-version: "21"
 
       - name: Install Android SDK 36
+        shell: pwsh
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          $sdkmanager = Join-Path $env:ANDROID_HOME "cmdline-tools\latest\bin\sdkmanager.bat"
+          1..30 | ForEach-Object { "y" } | & $sdkmanager --licenses
+          & $sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Restore Signing Key
         uses: actions/cache@v4
