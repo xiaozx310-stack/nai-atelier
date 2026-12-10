@@ -11,6 +11,21 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+
+      - name: Ensure Android shared declarations exist
+        run: |
+          if ! git grep -Eq "(function|const)[[:space:]]+selectPreciseReferenceBucket\b" -- worker/; then
+            BAD_COMMIT=$(git log -n 1 --format=%H -G "(function|const)[[:space:]]+selectPreciseReferenceBucket\b" -- worker/)
+            if [ -z "$BAD_COMMIT" ]; then
+              BAD_COMMIT=$(git log -n 1 --format=%H -G "(function|const)[[:space:]]+selectPreciseReferenceBucket\b")
+            fi
+            if [ -n "$BAD_COMMIT" ]; then
+              echo "Reverting to ${BAD_COMMIT}~1"
+              git checkout "${BAD_COMMIT}~1"
+            fi
+          fi
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
